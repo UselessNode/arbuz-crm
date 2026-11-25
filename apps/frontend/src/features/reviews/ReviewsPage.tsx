@@ -346,7 +346,7 @@ export function ReviewsPage() {
           onClick={() => void run()}
           title={selection ? undefined : 'Отметьте строки, чтобы собрать отчёт'}
         >
-          {busy ? 'Готовим отчёт…' : `Создать отчёт${selectedCount ? ` (${selectedReviewsCount})` : ''}`}
+          {busy ? 'Готовим отчёт…' : `Создать отчёт${selectedCount ? ` [${selectedReviewsCount}]` : ''}`}
         </Button>
       }
     >
@@ -397,7 +397,7 @@ export function ReviewsPage() {
               disabled={selectedReviewsCount === 0}
               onClick={bulk.openConfirm}
             >
-              Удалить выбранные
+              Удалить выбранные [{bulk.selectedCount > 0 && (bulk.selectedCount)}]
             </Button>
           }
           selectedCount={selectedCount}

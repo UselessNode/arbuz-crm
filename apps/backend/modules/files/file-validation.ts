@@ -12,6 +12,8 @@ export const FileTypes = {
   JPG: 'jpg',
   PNG: 'png',
   MP4: 'mp4',
+  /** Только для сгенерированных архивов выгрузки — загружать `.zip` нельзя. */
+  ZIP: 'zip',
 } as const;
 
 export type FileType = (typeof FileTypes)[keyof typeof FileTypes];
@@ -30,6 +32,7 @@ const MIME_BY_TYPE: Record<FileType, string> = {
   [FileTypes.JPG]: 'image/jpeg',
   [FileTypes.PNG]: 'image/png',
   [FileTypes.MP4]: 'video/mp4',
+  [FileTypes.ZIP]: 'application/zip',
 };
 
 const EXTENSION_TO_TYPE: Record<string, FileType> = {

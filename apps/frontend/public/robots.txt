@@ -1,0 +1,15 @@
+# Public pages (home feed, about, privacy, error report) are indexable.
+# Personal cabinets and service sections are not.
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /expert
+Disallow: /account
+Disallow: /applications
+Disallow: /notifications
+Disallow: /login
+Disallow: /register
+Disallow: /activate
+Disallow: /forbidden
+Disallow: /design-system

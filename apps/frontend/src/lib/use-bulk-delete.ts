@@ -103,6 +103,8 @@ export function useBulkDelete<T>({
 
   return {
     selectedCount: selected.size,
+    /** Идентификаторы выбранных строк — для действий над набором (например, экспорт архива). */
+    selectedIds: selected,
     selection,
     isSelected,
     openConfirm,

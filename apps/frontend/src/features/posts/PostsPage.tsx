@@ -215,7 +215,7 @@ export function PostsPage() {
         selection={bulk.selection}
         bulkActions={
           <Button size="sm" variant="danger" icon="delete" disabled={bulk.selectedCount === 0} onClick={bulk.openConfirm}>
-            Удалить выбранные
+            Удалить выбранные [{bulk.selectedCount > 0 && (bulk.selectedCount)}]
           </Button>
         }
         selectedCount={bulk.selectedCount}

@@ -76,9 +76,11 @@ export function KebabMenu({
 
     const handlePointer = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node | null;
-      if (target && wrapperRef.current && !wrapperRef.current.contains(target)) {
-        setOpen(false);
-      }
+      if (!target) return;
+      // Меню живёт в портале вне wrapperRef: без проверки menuRef любой mousedown
+      // по пункту закрывал бы меню раньше, чем придёт click, и пункты не срабатывали бы.
+      if (wrapperRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {

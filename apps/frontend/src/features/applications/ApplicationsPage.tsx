@@ -5,12 +5,14 @@ import { Badge, Button, Container, DataView, StatusBadge, useDataViewState } fro
 import type { DateRangeValue, FilterSpec, StatusOption, TableColumn } from '../../components/ui';
 import { toneFromString } from '../../components/ui/Badge/Badge';
 import { applicationsApi, type ApplicationSummary } from '../../api/applications';
+import { pdfExportApi } from '../../api/pdf-export';
 import { statusesApi, tendersApi } from '../../api/references';
 import { usersApi } from '../../api/users';
 import { ApiError } from '../../api/client';
 import { formatDateTime, formatUserName } from '../../lib/format';
 import { Roles } from '../../lib/roles';
 import { useBulkDelete } from '../../lib/use-bulk-delete';
+import { usePdfExport } from '../../lib/use-pdf-export';
 import { BulkDeleteDialog } from '../bulk-delete/BulkDeleteDialog';
 import { TemplateSettingsTab } from './TemplateSettingsTab';
 import styles from './Applications.module.css';
@@ -135,6 +137,17 @@ function ApplicationsListTab() {
     onDeleted: () => load(),
   });
 
+  // Массовая выгрузка: PDF по каждой выбранной заявке, одним ZIP (очередь как у одиночного отчёта).
+  const startArchive = useCallback(async () => {
+    const { job } = await pdfExportApi.startArchive([...bulk.selectedIds]);
+    return job;
+  }, [bulk.selectedIds]);
+  const { busy: exporting, run: runArchive } = usePdfExport({
+    start: startArchive,
+    successMessage: 'Архив заявок готов',
+    errorMessage: 'Не удалось сформировать архив заявок',
+  });
+
   const load = useCallback(async () => {
     const statusIds = (query.filters.status as string[] | undefined) ?? [];
     const tenderIds = (query.filters.tender as string[] | undefined) ?? [];
@@ -226,9 +239,21 @@ function ApplicationsListTab() {
         onRowClick={(application) => navigate(`/admin/applications/${application.id}`)}
         selection={bulk.selection}
         bulkActions={
-          <Button size="sm" variant="danger" icon="delete" disabled={bulk.selectedCount === 0} onClick={bulk.openConfirm}>
-            Удалить выбранные
-          </Button>
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="download"
+              disabled={bulk.selectedCount === 0 || exporting}
+              onClick={() => void runArchive()}
+            >
+              Скачать [{bulk.selectedCount > 0 && (bulk.selectedCount)}]
+            </Button>
+            <Button size="sm" variant="danger" icon="delete" disabled={bulk.selectedCount === 0} onClick={bulk.openConfirm}>
+              <span>Удалить выбранные [{bulk.selectedCount > 0 && (bulk.selectedCount)}]
+              </span>
+            </Button>
+          </>
         }
         selectedCount={bulk.selectedCount}
         emptyText="Заявок не найдено"
@@ -242,4 +267,3 @@ function ApplicationsListTab() {
     </Container>
   );
 }
-
