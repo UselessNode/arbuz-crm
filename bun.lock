@@ -14,7 +14,7 @@
     },
     "apps/backend": {
       "name": "@arbuz/backend",
-      "version": "2.4.1",
+      "version": "2.4.2",
       "dependencies": {
         "@arbuz/shared": "workspace:*",
         "@prisma/adapter-pg": "7.10.0",
@@ -38,7 +38,7 @@
     },
     "apps/frontend": {
       "name": "@arbuz/frontend",
-      "version": "2.4.1",
+      "version": "2.4.2",
       "dependencies": {
         "@arbuz/shared": "workspace:*",
         "@mdxeditor/editor": "^4.2.4",
@@ -56,7 +56,7 @@
     },
     "packages/shared": {
       "name": "@arbuz/shared",
-      "version": "2.4.1",
+      "version": "2.4.2",
       "dependencies": {
         "@prisma/client": "7",
         "@prisma/client-runtime-utils": "7.10.0",

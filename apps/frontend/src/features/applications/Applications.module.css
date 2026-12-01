@@ -106,6 +106,42 @@
   gap: var(--space-3);
 }
 
+/* Второе окно «Задачи проекта» рядом с мероприятием. */
+.tasksPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+}
+
+.tasksHint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tasksTextarea {
+  flex: 1 1 auto;
+  min-height: 200px;
+  resize: vertical;
+}
+
+/* Textarea оборачивается в <label>: растягиваем обёртку, чтобы поле заняло
+   всю высоту второго окна. */
+.tasksPanel > label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tasksActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;

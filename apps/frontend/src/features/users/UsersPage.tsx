@@ -440,6 +440,8 @@ export function UsersPage() {
         key: 'region',
         header: 'Регион',
         width: '200px',
+        // Серверная сортировка по региону не реализована — не показываем «мёртвую» кнопку.
+        sortable: false,
         sortValue: (user) => user.regionName ?? '',
         render: (user) => user.regionName ?? '—',
       },

@@ -169,7 +169,7 @@ export function TeamMembersSection({ applicationId, members, readOnly = false, o
       {members.length === 0 ? (
         <StateMessage state="empty" message="Участники не добавлены" />
       ) : (
-        <Table columns={columns} data={members} rowKey={(m) => m.id} />
+        <Table columns={columns} data={members} rowKey={(m) => m.id} sortable={false} />
       )}
 
       <Modal open={open} title={editing ? 'Участник команды' : 'Новый участник'} onClose={() => setOpen(false)} width={560}>

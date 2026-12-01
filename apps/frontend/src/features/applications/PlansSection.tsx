@@ -1,6 +1,6 @@
 // Секция «План мероприятий» в карточке заявки.
-import { useState, type FormEvent } from 'react';
-import { Button, ConfirmDialog, DateRangeInput, Input, Modal, StateMessage, Table, Textarea } from '../../components/ui';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Button, ConfirmDialog, DateRangeInput, Input, Modal, StateMessage, Table, Textarea, useToast } from '../../components/ui';
 import type { DateRange, TableColumn } from '../../components/ui';
 import { applicationsApi, type PlanPayload, type ProjectPlan } from '../../api/applications';
 import { ApiError } from '../../api/client';
@@ -12,6 +12,10 @@ interface Props {
   plans: ProjectPlan[];
   readOnly?: boolean;
   onChanged: () => Promise<void>;
+  /** Текущее содержимое «Задачи проекта» (раздел «Основное»). */
+  projectTasks?: string;
+  /** Сохранение задач прямо из окна мероприятия (доступно только при редактировании). */
+  onSaveProjectTasks?: (value: string) => Promise<void>;
 }
 
 const emptyForm = (): PlanPayload => ({
@@ -24,7 +28,15 @@ const emptyForm = (): PlanPayload => ({
   fixation_form: '',
 });
 
-export function PlansSection({ applicationId, plans, readOnly = false, onChanged }: Props) {
+export function PlansSection({
+  applicationId,
+  plans,
+  readOnly = false,
+  onChanged,
+  projectTasks = '',
+  onSaveProjectTasks,
+}: Props) {
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ProjectPlan | null>(null);
   const [form, setForm] = useState<PlanPayload>(emptyForm());
@@ -32,6 +44,33 @@ export function PlansSection({ applicationId, plans, readOnly = false, onChanged
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<ProjectPlan | null>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
+
+  // Второе окно «Задачи проекта»: черновик общий для всей заявки, сохраняется отдельно.
+  const canEditTasks = !readOnly && Boolean(onSaveProjectTasks);
+  const [tasksDraft, setTasksDraft] = useState(projectTasks);
+  const [tasksError, setTasksError] = useState<string | null>(null);
+  const [savingTasks, setSavingTasks] = useState(false);
+
+  // При открытии окна берём актуальный текст из «Основного» (там могли быть правки).
+  useEffect(() => {
+    if (!open) return;
+    setTasksDraft(projectTasks);
+    setTasksError(null);
+  }, [open, projectTasks]);
+
+  const handleSaveTasks = async () => {
+    if (!onSaveProjectTasks) return;
+    setSavingTasks(true);
+    setTasksError(null);
+    try {
+      await onSaveProjectTasks(tasksDraft);
+      toast.showToast({ message: 'Задачи проекта сохранены', tone: 'success' });
+    } catch (caught) {
+      setTasksError(caught instanceof ApiError ? caught.message : 'Не удалось сохранить задачи');
+    } finally {
+      setSavingTasks(false);
+    }
+  };
 
   const startCreate = () => {
     setEditing(null);
@@ -124,17 +163,58 @@ export function PlansSection({ applicationId, plans, readOnly = false, onChanged
       {plans.length === 0 ? (
         <StateMessage state="empty" message="План не заполнен" />
       ) : (
-        <Table columns={columns} data={plans} rowKey={(p) => p.id} />
+        <Table columns={columns} data={plans} rowKey={(p) => p.id} sortable={false} />
       )}
 
-      <Modal open={open} title={editing ? 'Мероприятие' : 'Новое мероприятие'} onClose={() => setOpen(false)} width={480}>
+      <Modal
+        open={open}
+        title={editing ? 'Мероприятие' : 'Новое мероприятие'}
+        onClose={() => setOpen(false)}
+        width={520}
+        aside={
+          canEditTasks ? (
+            <div className={styles.tasksPanel}>
+              <p className={styles.tasksHint}>
+                Общий список задач заявки (раздел «Основное»). Дополните его здесь — окно мероприятия
+                можно не закрывать.
+              </p>
+              <Textarea
+                aria-label="Задачи проекта"
+                className={styles.tasksTextarea}
+                value={tasksDraft}
+                onChange={(e) => setTasksDraft(e.target.value)}
+                rows={12}
+              />
+              {tasksError ? <div className={styles.error}>{tasksError}</div> : null}
+              <div className={styles.tasksActions}>
+                <Button
+                  size="sm"
+                  type="button"
+                  icon="check"
+                  loading={savingTasks}
+                  disabled={tasksDraft === projectTasks}
+                  onClick={() => void handleSaveTasks()}
+                >
+                  Сохранить задачи
+                </Button>
+              </div>
+            </div>
+          ) : undefined
+        }
+        asideTitle="Задачи проекта"
+        asideWidth={380}
+      >
         <form className={styles.form} onSubmit={handleSubmit}>
           {/* Порядок: задача → мероприятие → описание → период → результаты проекта. */}
           <Input
             label="Задача"
             value={form.task}
             onChange={(e) => setForm({ ...form, task: e.target.value })}
-            hint="Посмотрите в «Задачи проекта» и выберите, какую из задач решает это мероприятие"
+            hint={
+              canEditTasks
+                ? 'Выберите задачу из общего списка справа'
+                : 'Посмотрите в «Задачи проекта» и выберите, какую из задач решает это мероприятие'
+            }
             required
           />
           <Input label="Мероприятие" value={form.event_name} onChange={(e) => setForm({ ...form, event_name: e.target.value })} required />

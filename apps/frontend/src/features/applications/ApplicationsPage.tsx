@@ -1,9 +1,8 @@
 // Админский раздел «Заявки»: список заявок и настройка подсказок к разделам формы.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Container, DataView, StatusBadge, useDataViewState } from '../../components/ui';
+import { Badge, Button, Container, DataView, StatusBadge, toneFromString, useDataViewState } from '../../components/ui';
 import type { DateRangeValue, FilterSpec, StatusOption, TableColumn } from '../../components/ui';
-import { toneFromString } from '../../components/ui/Badge/Badge';
 import { applicationsApi, type ApplicationSummary } from '../../api/applications';
 import { pdfExportApi } from '../../api/pdf-export';
 import { statusesApi, tendersApi } from '../../api/references';
@@ -65,7 +64,7 @@ function ApplicationsListTab() {
             value: String(status.id),
             label: status.name,
             // Стабильный цвет по идентификатору статуса.
-            tone: toneFromString(status.id.toString()),
+            tone: toneFromString(String(status.id)),
           })),
         ),
       )

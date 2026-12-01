@@ -12,6 +12,7 @@ import {
   SectionHint,
   StateMessage,
   StatusBadge,
+  toneFromString,
   useToast,
 } from '../../components/ui';
 import type { SelectOption, StatusOption } from '../../components/ui';
@@ -125,7 +126,7 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
       try {
         const [detail, statuses] = await Promise.all([applicationsApi.get(id), statusesApi.list()]);
         setApplication(detail.application);
-        setStatusOptions(statuses.statuses.map((status) => ({ value: String(status.id), label: status.name, tone: 'blue' })));
+        setStatusOptions(statuses.statuses.map((status) => ({ value: String(status.id), label: status.name, tone: toneFromString(String(status.id)) })));
         // Не затираем несохранённые правки фоновым обновлением.
         if (!dirtyRef.current) setForm(toPayload(detail.application));
       } catch (caught) {
@@ -178,6 +179,17 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
       return next;
     });
   }, []);
+
+  /** Сохранение «Задач проекта» из окна мероприятия: патчится одно поле, черновик формы не трогается. */
+  const saveProjectTasks = useCallback(
+    async (value: string) => {
+      if (!application) return;
+      const response = await applicationsApi.update(application.id, { project_tasks: value });
+      setApplication(response.application);
+      setForm((prev) => (prev ? { ...prev, project_tasks: value } : prev));
+    },
+    [application],
+  );
 
   const changeStatus = async (value: string) => {
     if (!application || !isAdmin) return;
@@ -418,7 +430,14 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
         return (
           <>
             {sectionHint(hints.plans)}
-            <PlansSection applicationId={application.id} plans={application.projectPlans} readOnly={!canEdit} onChanged={refresh} />
+            <PlansSection
+              applicationId={application.id}
+              plans={application.projectPlans}
+              readOnly={!canEdit}
+              onChanged={refresh}
+              projectTasks={form.project_tasks}
+              onSaveProjectTasks={canEdit ? saveProjectTasks : undefined}
+            />
           </>
         );
       case 'budget':
