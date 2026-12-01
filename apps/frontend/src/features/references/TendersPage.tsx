@@ -159,7 +159,7 @@ function TenderResetDialog({
       {step === 1 ? (
         <>
           <p className={styles.dangerText}>
-            Все заявки этого конкурса будут переведены в статус «Черновик», а назначенные экспертизы —
+            Все заявки этого конкурса будут сброшены в стартовый статус, а назначенные экспертизы —
             сняты. Заявителям придётся отправить заявки повторно, экспертам — оценить их заново.
           </p>
           <p className={styles.dangerText}>Действие необратимо. Продолжить?</p>
@@ -288,7 +288,7 @@ function CriteriaModal({
       {loading ? (
         <StateMessage state="loading" />
       ) : criteria.length === 0 ? (
-        <StateMessage state="empty" message="Критериев пока нет" />
+        <StateMessage state="empty" icon="box" message="Критериев пока нет" />
       ) : (
         <Table
           columns={[

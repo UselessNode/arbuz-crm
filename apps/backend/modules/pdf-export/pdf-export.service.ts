@@ -13,7 +13,7 @@ import { log } from '../../lib/logger';
 import type { CurrentUser } from '../files/files.service';
 import { requireViewableApplication } from '../files/files.service';
 import { requireAdmin } from '../reviews/summary.service';
-import { STALE_JOB_TIMEOUT_MS, WORKER_JOB_ARG, WORKER_TIMEOUT_MS } from './constants';
+import { MAX_ARCHIVE_APPLICATIONS, STALE_JOB_TIMEOUT_MS, WORKER_JOB_ARG, WORKER_TIMEOUT_MS } from './constants';
 
 const workerPath = fileURLToPath(new URL('../../scripts/pdf-worker.ts', import.meta.url));
 
@@ -111,6 +111,18 @@ export async function recoverStaleJobs(): Promise<number> {
 }
 
 /**
+ * Идентификаторы заявок архивного задания. Архив не занимает отдельный `kind`:
+ * это задание `application` с `application_id = null` и списком в `params`.
+ */
+export function archiveApplicationIds(params: unknown): number[] | null {
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return null;
+  const raw = (params as Record<string, unknown>).application_ids;
+  if (!Array.isArray(raw)) return null;
+  const ids = raw.map(Number).filter((value) => Number.isInteger(value) && value > 0);
+  return ids.length > 0 ? ids : null;
+}
+
+/**
  * Отчёт по одной заявке (9 секций + бюджет).
  * Доступен всем, кто видит заявку: владелец, администратор, назначенный эксперт.
  */
@@ -120,6 +132,33 @@ export async function startApplicationExport(user: CurrentUser, applicationId: n
     kind: PdfReportKinds.application,
     applicationId,
     params: { application_id: applicationId },
+    label: null,
+  });
+}
+
+/**
+ * Архив с PDF-отчётами по выбранным заявкам. Доступ — как к каждой заявке в выборке:
+ * заявитель выгружает свои, администратор — любые, эксперт — назначенные.
+ */
+export async function startApplicationsArchive(
+  user: CurrentUser,
+  applicationIds: number[],
+): Promise<PdfExportJob> {
+  const ids = [...new Set(applicationIds)];
+  if (ids.length === 0) throw httpError(400, 'Выберите хотя бы одну заявку', 'EMPTY_SELECTION');
+  if (ids.length > MAX_ARCHIVE_APPLICATIONS) {
+    throw httpError(
+      400,
+      `Слишком много заявок в выборке (максимум ${MAX_ARCHIVE_APPLICATIONS})`,
+      'SELECTION_TOO_LARGE',
+    );
+  }
+  // Проверяем каждую заявку — архив не должен расширять доступ к чужим отчётам.
+  for (const id of ids) await requireViewableApplication(user, id);
+  return createJob(user, {
+    kind: PdfReportKinds.application,
+    applicationId: null,
+    params: { application_ids: ids },
     label: null,
   });
 }
@@ -180,6 +219,11 @@ export async function getJobForUser(user: CurrentUser, jobId: number): Promise<P
     requireAdmin(user);
   } else if (job.application_id !== null) {
     await requireViewableApplication(user, job.application_id);
+  } else {
+    // Архив по выборке заявок: проверяем доступ к каждой заявке из задания.
+    const ids = archiveApplicationIds(job.params);
+    if (!ids) throw httpError(403, 'Нет доступа к заданию', 'FORBIDDEN');
+    for (const id of ids) await requireViewableApplication(user, id);
   }
   return serializeJob(job);
 }

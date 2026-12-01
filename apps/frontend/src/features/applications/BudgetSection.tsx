@@ -143,7 +143,7 @@ export function BudgetSection({ applicationId, items, readOnly = false, onChange
         <StateMessage state="empty" message="Бюджет не заполнен" />
       ) : (
         <>
-          <Table columns={columns} data={items} rowKey={(i) => i.id} />
+          <Table columns={columns} data={items} rowKey={(i) => i.id} sortable={false} />
           <div className={styles.budgetSummary}>
             <span>
               Расчётная стоимость: <strong>{money(computedTotal)}</strong>

@@ -106,6 +106,42 @@
   gap: var(--space-3);
 }
 
+/* Второе окно «Задачи проекта» рядом с мероприятием. */
+.tasksPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+}
+
+.tasksHint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tasksTextarea {
+  flex: 1 1 auto;
+  min-height: 200px;
+  resize: vertical;
+}
+
+/* Textarea оборачивается в <label>: растягиваем обёртку, чтобы поле заняло
+   всю высоту второго окна. */
+.tasksPanel > label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tasksActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -192,6 +228,32 @@
   display: flex;
   justify-content: flex-end;
   margin-bottom: var(--space-2);
+}
+
+/* Назначение эксперта: поиск с автокомплитом + счётчик по лимиту конкурса. */
+.assignRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.assignField {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.assignField :global(.multi) {
+  min-width: 0;
+}
+
+/* Эксперт в шапке карточки: имя и бейдж роли. */
+.reviewExpert {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .materialsList {
@@ -483,4 +545,27 @@
   .materialName {
     max-width: 100%;
   }
+}
+
+/* --- Секция «Экспертизы» --- */
+.reviewCard {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.reviewHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.reviewText {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text);
+  line-height: 1.5;
 }

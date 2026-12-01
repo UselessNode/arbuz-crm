@@ -177,7 +177,15 @@ export function StatusesSection() {
       render: (s) => (
         <div className={styles.actions}>
           <Button size="sm" variant="ghost" icon="edit" aria-label="Изменить" onClick={() => setEditing(s)} />
-          <Button size="sm" variant="ghost" icon="delete" aria-label="Удалить" onClick={() => setDeleting(s)} />
+          <Button
+            size="sm"
+            variant="ghost"
+            icon="delete"
+            aria-label="Удалить"
+            title={s.isSystem ? 'Системный статус нельзя удалить' : undefined}
+            disabled={s.isSystem}
+            onClick={() => setDeleting(s)}
+          />
         </div>
       ),
     },

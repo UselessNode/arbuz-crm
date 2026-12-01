@@ -1,6 +1,7 @@
 // Бизнес-логика статусов заявок.
 import { prisma } from '../../lib/prisma';
 import { httpError } from '../../lib/http';
+import { isSystemStatusCode } from '../../lib/app-status';
 
 export function parseId(raw: string | undefined): number {
   const value = Number(raw);
@@ -29,6 +30,7 @@ function optionalBool(value: unknown): boolean | null {
 
 function serialize(status: {
   id: number;
+  code: string | null;
   name: string;
   is_editable: boolean | null;
   is_deletable: boolean | null;
@@ -40,6 +42,8 @@ function serialize(status: {
     isEditable: status.is_editable,
     isDeletable: status.is_deletable,
     description: status.description,
+    /** Системный статус: на него опирается бизнес-логика (удалять нельзя). */
+    isSystem: isSystemStatusCode(status.code),
   };
 }
 
@@ -87,6 +91,14 @@ export async function updateStatus(
 }
 
 export async function deleteStatus(statusId: number): Promise<void> {
-  await getStatusOrThrow(statusId);
+  const status = await prisma.application_statuses.findFirst({
+    where: { id: statusId, deleted_at: null },
+    select: { code: true },
+  });
+  if (!status) throw httpError(404, 'Статус не найден', 'STATUS_NOT_FOUND');
+  // Системные статусы (создание/отправка заявок) должны остаться в справочнике.
+  if (isSystemStatusCode(status.code)) {
+    throw httpError(400, 'Системный статус нельзя удалить', 'STATUS_SYSTEM');
+  }
   await prisma.application_statuses.update({ where: { id: statusId }, data: { deleted_at: new Date() } });
 }

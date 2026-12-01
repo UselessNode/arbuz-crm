@@ -73,12 +73,12 @@ GET-эндпоинты (конкурсы, направления, статусы
 | GET/POST | `/api/tenders` | `{ name, description?, experts_count? }` |
 | GET/PATCH/DELETE | `/api/tenders/:id` | `{ name?, description?, experts_count? }` |
 | GET | `/api/tenders/:id/impact` | admin — `{ applications, reviews }` (последствия сброса) |
-| POST | `/api/tenders/:id/reset-applications` | admin — заявки → «Черновик», экспертизы снимаются |
+| POST | `/api/tenders/:id/reset-applications` | admin — заявки → системный статус `draft`, экспертизы снимаются |
 | GET/POST | `/api/tenders/:id/criteria` | `{ name, description?, min_value?, max_value?, weight?, config? }` |
 | PATCH/DELETE | `/api/tenders/:id/criteria/:criterionId` | те же поля частично |
 | GET/POST | `/api/directions` (`?tenderId=`) | `{ name, description?, tender_id? }` |
 | GET/PATCH/DELETE | `/api/directions/:id` | — |
-| GET/POST | `/api/application-statuses` | `{ name, description?, is_editable?, is_deletable? }` |
+| GET/POST | `/api/application-statuses` | `{ name, description?, is_editable?, is_deletable? }`; в ответе ещё `isSystem` (удалять такие статусы нельзя) |
 | GET/PATCH/DELETE | `/api/application-statuses/:id` | — |
 | GET/POST | `/api/review-statuses` | вердикты экспертиз: `{ name, description?, tone?, is_default? }` |
 | PATCH/DELETE | `/api/review-statuses/:id` | вердикт по умолчанию и используемый в экспертизах удалить нельзя |
@@ -122,9 +122,16 @@ GET-эндпоинты (конкурсы, направления, статусы
 | Метод | Путь | Доступ | Запрос |
 |---|---|---|---|
 | GET | `/api/reviews` | admin — все; expert — свои; applicant — по своим заявкам | — |
+| GET | `/api/reviews/experts` | admin — кандидаты в эксперты: эксперты **и администраторы** | — |
 | POST | `/api/applications/:id/reviews` | admin (назначение, не больше `tenders.experts_count`) | `{ expert_id }` |
 | PATCH | `/api/reviews/:id` | автор-эксперт / admin | `{ status_id?, review_text?, rating? }` |
 | DELETE | `/api/reviews/:id` | admin (снятие) | — |
+
+**Администратор может быть экспертом.** Админ — личный аккаунт заказчика: его можно
+ назначить на заявку и он пишет экспертизу от своего лица. Список кандидатов для назначения —
+ `GET /api/reviews/experts` (эксперты + админы, только активированные); `GET /api/users/experts`
+ остался строго «только эксперты». Назначать экспертом нельзя заявителя (`EXPERT_NOT_FOUND`).
+ Уведомления о назначении/снятии себе не отправляются.
 
 **Готово в части 3/3:** `GET /api/users/experts` — полный список экспертов (`{ id, email, name, surname, patronymic }`) для селекта «назначить эксперта», без пагинации. ✅
 

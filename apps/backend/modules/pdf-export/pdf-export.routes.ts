@@ -12,10 +12,21 @@ import { fileMime, safeOriginalName } from '../files/file-validation';
 import { openStored } from '../files/file-storage';
 import { requireAdmin } from '../reviews/summary.service';
 import { MAX_REVIEW_SELECTION } from '../reviews/summary.routes';
-import { getJobForUser, startApplicationExport, startReviewsExport } from './pdf-export.service';
+import { getJobForUser, startApplicationExport, startApplicationsArchive, startReviewsExport } from './pdf-export.service';
 
 export const pdfExportRouter = Router();
 pdfExportRouter.use(requireAuth);
+
+// Архив с отчётами по выбранным заявкам: { application_ids: number[] }
+pdfExportRouter.post(
+  '/applications/pdf-export',
+  asyncHandler(async (req: Request, res: Response) => {
+    const actor = req.user as CurrentUser;
+    const ids = parseArchiveBody(req.body);
+    const job = await startApplicationsArchive(actor, ids);
+    res.status(202).json({ job });
+  }),
+);
 
 pdfExportRouter.post(
   '/applications/:applicationId/pdf-export',
@@ -77,6 +88,15 @@ pdfExportRouter.get(
     stream.pipe(res);
   }),
 );
+
+/** Разбирает тело запроса архива заявок: непустой массив идентификаторов. */
+function parseArchiveBody(body: unknown): number[] {
+  const source = (body ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(source.application_ids) || source.application_ids.length === 0) {
+    throw httpError(400, 'Выберите хотя бы одну заявку', 'EMPTY_SELECTION');
+  }
+  return source.application_ids.map((value) => parseId(value, 'Некорректный идентификатор заявки'));
+}
 
 /** Разбирает тело запроса отчёта по экспертизам: ровно один критерий отбора. */
 async function parseReviewsExportBody(body: unknown): Promise<{ params: Record<string, unknown>; label: string | null }> {

@@ -1,7 +1,7 @@
 // Раздел заявителя: список «Мои заявки» и создание новой заявки.
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Container, Pagination, StateMessage, StatusBadge, Table } from '../../components/ui';
+import { Badge, Button, Container, Pagination, StateMessage, StatusBadge, Table, toneFromString } from '../../components/ui';
 import type { StatusOption, TableColumn } from '../../components/ui';
 import { applicationsApi, type ApplicationSummary } from '../../api/applications';
 import { statusesApi } from '../../api/references';
@@ -30,7 +30,7 @@ export function ApplicantApplicationsPage() {
       ]);
       setApplications(response.applications);
       setTotal(response.total);
-      setStatusOptions(statuses.statuses.map((status) => ({ value: String(status.id), label: status.name, tone: 'blue' })));
+      setStatusOptions(statuses.statuses.map((status) => ({ value: String(status.id), label: status.name, tone: toneFromString(String(status.id)) })));
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Не удалось загрузить заявки');
     } finally {

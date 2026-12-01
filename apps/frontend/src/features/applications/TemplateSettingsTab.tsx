@@ -69,7 +69,7 @@ function LockedTable({ headers }: { headers: string[] }) {
   }));
   return (
     <div className={styles.lockedTable} aria-hidden>
-      <Table columns={columns} data={[]} rowKey={(row) => row.key} emptyText=" " />
+      <Table columns={columns} data={[]} rowKey={(row) => row.key} emptyText=" " sortable={false} />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   SectionHint,
   StateMessage,
   StatusBadge,
+  toneFromString,
   useToast,
 } from '../../components/ui';
 import type { SelectOption, StatusOption } from '../../components/ui';
@@ -26,6 +27,7 @@ import { directionsApi, statusesApi, tendersApi } from '../../api/references';
 import { pdfExportApi } from '../../api/pdf-export';
 import { usePdfExport } from '../../lib/use-pdf-export';
 import { ApiError } from '../../api/client';
+import { useAuth } from '../../auth/AuthContext';
 import { formatDateTime, formatUserName } from '../../lib/format';
 import { ApplicationMainFields } from './ApplicationMainFields';
 import { validateMainFields } from './validate-main';
@@ -82,6 +84,7 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
   const id = Number(applicationId);
   const toast = useToast();
   const hints = useSectionHints();
+  const { user } = useAuth();
   const isAdmin = area === 'admin';
   const isExpertArea = area === 'expert';
   const listPath = isAdmin ? '/admin/applications' : isExpertArea ? '/expert' : '/applications';
@@ -123,7 +126,7 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
       try {
         const [detail, statuses] = await Promise.all([applicationsApi.get(id), statusesApi.list()]);
         setApplication(detail.application);
-        setStatusOptions(statuses.statuses.map((status) => ({ value: String(status.id), label: status.name, tone: 'blue' })));
+        setStatusOptions(statuses.statuses.map((status) => ({ value: String(status.id), label: status.name, tone: toneFromString(String(status.id)) })));
         // Не затираем несохранённые правки фоновым обновлением.
         if (!dirtyRef.current) setForm(toPayload(detail.application));
       } catch (caught) {
@@ -176,6 +179,17 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
       return next;
     });
   }, []);
+
+  /** Сохранение «Задач проекта» из окна мероприятия: патчится одно поле, черновик формы не трогается. */
+  const saveProjectTasks = useCallback(
+    async (value: string) => {
+      if (!application) return;
+      const response = await applicationsApi.update(application.id, { project_tasks: value });
+      setApplication(response.application);
+      setForm((prev) => (prev ? { ...prev, project_tasks: value } : prev));
+    },
+    [application],
+  );
 
   const changeStatus = async (value: string) => {
     if (!application || !isAdmin) return;
@@ -368,8 +382,10 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
     return <StateMessage state="error" message={error ?? 'Заявка не найдена'} onRetry={() => void load()} />;
   }
 
-  // После отправки заявку редактирует только администратор; эксперт — только чтение.
-  const canEdit = isAdmin || (!isExpertArea && !application.submittedAt);
+  // Администратор правит всегда; заявитель — пока заявка не отправлена, а также в статусах,
+  // где администратор включил «Редактируемый» (например, финальный этап после экспертизы).
+  const statusEditable = application.status?.isEditable === true;
+  const canEdit = isAdmin || (!isExpertArea && (!application.submittedAt || statusEditable));
   const canDelete = !isExpertArea && (isAdmin || !application.submittedAt);
   const canSubmit = !isExpertArea && !application.submittedAt;
 
@@ -416,7 +432,14 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
         return (
           <>
             {sectionHint(hints.plans)}
-            <PlansSection applicationId={application.id} plans={application.projectPlans} readOnly={!canEdit} onChanged={refresh} />
+            <PlansSection
+              applicationId={application.id}
+              plans={application.projectPlans}
+              readOnly={!canEdit}
+              onChanged={refresh}
+              projectTasks={form.project_tasks}
+              onSaveProjectTasks={canEdit ? saveProjectTasks : undefined}
+            />
           </>
         );
       case 'budget':
@@ -433,11 +456,16 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
             <MaterialsSection applicationId={application.id} materials={application.materials} readOnly={!canEdit} onChanged={refresh} />
           </>
         );
-      case 'reviews':
+      case 'reviews': {
+        // Администратор тоже может быть назначен экспертом (личный аккаунт заказчика):
+        // если у него есть собственная экспертиза — показываем форму оценки.
+        const myReview = user ? application.reviews.some((review) => review.expert?.id === user.id) : false;
         return (
           <>
             {sectionHint(hints.reviews)}
-            {isExpertArea ? <ExpertEvaluationSection application={application} onChanged={refresh} /> : null}
+            {isExpertArea || (isAdmin && myReview) ? (
+              <ExpertEvaluationSection application={application} onChanged={refresh} />
+            ) : null}
             {isAdmin ? (
               <ReviewsSection
                 applicationId={application.id}
@@ -449,6 +477,7 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
             ) : null}
           </>
         );
+      }
       default:
         return (
           <>
@@ -532,7 +561,7 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
         {actionError ? <div className={styles.error}>{actionError}</div> : null}
         {!canEdit && !isExpertArea ? (
           <div className={styles.notice}>
-            Заявка отправлена на проверку — редактирование недоступно. За изменениями обратитесь к
+            Редактирование заявки в текущем статусе недоступно. За изменениями обратитесь к
             администратору.
           </div>
         ) : null}

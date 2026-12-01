@@ -105,6 +105,9 @@ model application_reviews {
 
 model application_statuses {
   id           Int            @id @default(autoincrement())
+  /// Стабильный код системного статуса (`draft`/`submitted`); у статусов из админки — null.
+  /// Бизнес-логика ищет статусы по коду, поэтому название можно свободно переименовывать.
+  code         String?        @db.VarChar(32)
   name         String         @db.VarChar(50)
   is_editable  Boolean?       @default(true)
   is_deletable Boolean?       @default(true)

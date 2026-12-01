@@ -129,9 +129,15 @@ export function Table<T>({
     setInternalSort((prev) => cycleSort(prev, key));
   };
 
+  /**
+   * Кнопка сортировки только там, где она сработает: в неконтролируемом режиме нужен ключ
+   * (`field`/`sortValue`); в контролируемом доступность задаёт флаг `sortable` колонки.
+   */
+  const canSortColumn = (column: TableColumn<T>) =>
+    sortable && column.sortable !== false && (controlled || Boolean(column.sortValue) || Boolean(column.field));
+
   const headerFor = (column: TableColumn<T>) => {
-    const canSort = sortable && column.sortable !== false;
-    if (!canSort) return column.header;
+    if (!canSortColumn(column)) return column.header;
     const active = activeSort?.key === column.key;
     return (
       <button
@@ -175,7 +181,7 @@ export function Table<T>({
               </th>
             ) : null}
             {columns.map((column) => {
-              const canSort = sortable && column.sortable !== false;
+              const canSort = canSortColumn(column);
               const active = activeSort?.key === column.key;
               const ariaSort = !canSort || !active ? undefined : activeSort?.direction === 'asc' ? 'ascending' : 'descending';
               return (

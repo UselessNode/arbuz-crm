@@ -1,16 +1,17 @@
 // Админский раздел «Заявки»: список заявок и настройка подсказок к разделам формы.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Container, DataView, StatusBadge, useDataViewState } from '../../components/ui';
+import { Badge, Button, Container, DataView, StatusBadge, toneFromString, useDataViewState } from '../../components/ui';
 import type { DateRangeValue, FilterSpec, StatusOption, TableColumn } from '../../components/ui';
-import { toneFromString } from '../../components/ui/Badge/Badge';
 import { applicationsApi, type ApplicationSummary } from '../../api/applications';
+import { pdfExportApi } from '../../api/pdf-export';
 import { statusesApi, tendersApi } from '../../api/references';
 import { usersApi } from '../../api/users';
 import { ApiError } from '../../api/client';
 import { formatDateTime, formatUserName } from '../../lib/format';
 import { Roles } from '../../lib/roles';
 import { useBulkDelete } from '../../lib/use-bulk-delete';
+import { usePdfExport } from '../../lib/use-pdf-export';
 import { BulkDeleteDialog } from '../bulk-delete/BulkDeleteDialog';
 import { TemplateSettingsTab } from './TemplateSettingsTab';
 import styles from './Applications.module.css';
@@ -63,7 +64,7 @@ function ApplicationsListTab() {
             value: String(status.id),
             label: status.name,
             // Стабильный цвет по идентификатору статуса.
-            tone: toneFromString(status.id.toString()),
+            tone: toneFromString(String(status.id)),
           })),
         ),
       )
@@ -133,6 +134,17 @@ function ApplicationsListTab() {
     entityLabel: 'Заявки',
     getKey: (application: ApplicationSummary) => application.id,
     onDeleted: () => load(),
+  });
+
+  // Массовая выгрузка: PDF по каждой выбранной заявке, одним ZIP (очередь как у одиночного отчёта).
+  const startArchive = useCallback(async () => {
+    const { job } = await pdfExportApi.startArchive([...bulk.selectedIds]);
+    return job;
+  }, [bulk.selectedIds]);
+  const { busy: exporting, run: runArchive } = usePdfExport({
+    start: startArchive,
+    successMessage: 'Архив заявок готов',
+    errorMessage: 'Не удалось сформировать архив заявок',
   });
 
   const load = useCallback(async () => {
@@ -226,9 +238,21 @@ function ApplicationsListTab() {
         onRowClick={(application) => navigate(`/admin/applications/${application.id}`)}
         selection={bulk.selection}
         bulkActions={
-          <Button size="sm" variant="danger" icon="delete" disabled={bulk.selectedCount === 0} onClick={bulk.openConfirm}>
-            Удалить выбранные
-          </Button>
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="download"
+              disabled={bulk.selectedCount === 0 || exporting}
+              onClick={() => void runArchive()}
+            >
+              Скачать [{bulk.selectedCount > 0 && (bulk.selectedCount)}]
+            </Button>
+            <Button size="sm" variant="danger" icon="delete" disabled={bulk.selectedCount === 0} onClick={bulk.openConfirm}>
+              <span>Удалить выбранные [{bulk.selectedCount > 0 && (bulk.selectedCount)}]
+              </span>
+            </Button>
+          </>
         }
         selectedCount={bulk.selectedCount}
         emptyText="Заявок не найдено"
@@ -242,4 +266,3 @@ function ApplicationsListTab() {
     </Container>
   );
 }
-

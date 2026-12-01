@@ -43,6 +43,9 @@ export type ReviewExportSelection =
 
 export const pdfExportApi = {
   start: (applicationId: number) => api.post<{ job: PdfExportJob }>(`/applications/${applicationId}/pdf-export`),
+  /** Архив: PDF-отчёты по выбранным заявкам одним ZIP. */
+  startArchive: (applicationIds: number[]) =>
+    api.post<{ job: PdfExportJob }>('/applications/pdf-export', { application_ids: applicationIds }),
   startReviews: (selection: ReviewExportSelection) =>
     api.post<{ job: PdfExportJob }>('/reviews/pdf-export', selection),
   getJob: (jobId: number) => api.get<{ job: PdfExportJob }>(`/pdf-export-jobs/${jobId}`),

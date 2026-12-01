@@ -2,6 +2,7 @@
 // не блокировать HTTP-сервер при генерации отчётов).
 // Использование: bun scripts/pdf-worker.ts --job <jobId>
 import { PdfExportStatus, PdfReportKinds, RoleType } from '@arbuz/shared';
+import { zipSync } from 'fflate';
 import { prisma } from '../lib/prisma';
 import { log } from '../lib/logger';
 import { storeUpload } from '../modules/files/file-storage';
@@ -12,6 +13,7 @@ import {
   renderPdfBuffer,
   type ExportApplicationData,
 } from '../modules/pdf-export/pdf-document';
+import { archiveApplicationIds } from '../modules/pdf-export/pdf-export.service';
 import { buildReviewsPdfDefinition } from '../modules/pdf-export/reviews-document';
 import { buildReviewSummary, type ReviewSelectionParams } from '../modules/reviews/summary.service';
 
@@ -102,6 +104,37 @@ async function renderApplicationReport(applicationId: number): Promise<{ buffer:
   return { buffer: Buffer.from(pdfBuffer), name: `заявка-${data.id}.pdf` };
 }
 
+/**
+ * Архив с отчётами по выбранным заявкам: один ZIP, внутри — PDF-файлы.
+ * Если отдельная заявка не отрисовалась (например, удалена), остальные всё равно
+ * попадают в архив — иначе одна ошибка обнулила бы весь выбранный набор.
+ */
+async function renderApplicationsArchive(params: unknown): Promise<{ buffer: Buffer; name: string }> {
+  const ids = archiveApplicationIds(params);
+  if (!ids) throw new Error('У задания архива не задан список заявок');
+
+  const files: Record<string, Uint8Array> = {};
+  for (const id of ids) {
+    try {
+      const report = await renderApplicationReport(id);
+      files[report.name] = new Uint8Array(report.buffer);
+    } catch (error) {
+      log.error('pdf-export: заявка пропущена в архиве', {
+        applicationId: id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  if (Object.keys(files).length === 0) {
+    throw new Error('Не удалось сформировать ни одного отчёта по выбранным заявкам');
+  }
+
+  // PDF уже сжат — архивируем без повторного deflate (быстрее и без выигрыша по размеру).
+  const archive = zipSync(files, { level: 0 });
+  const suffix = new Date().toISOString().slice(0, 10);
+  return { buffer: Buffer.from(archive), name: `заявки-${suffix}.zip` };
+}
+
 /** Отчёт по набору экспертиз: сводка (единый источник данных с экраном). */
 async function renderReviewsReport(params: unknown, label: string | null): Promise<{ buffer: Buffer; name: string }> {
   const selection = parseSelection(params);
@@ -122,14 +155,18 @@ async function main(): Promise<void> {
   await prisma.pdf_export_jobs.update({ where: { id: jobId }, data: { status: PdfExportStatus.processing } });
 
   try {
-    const report =
-      job.kind === PdfReportKinds.reviews
+    const isArchive = job.kind !== PdfReportKinds.reviews && job.application_id === null;
+    const report = isArchive
+      ? await renderApplicationsArchive(job.params)
+      : job.kind === PdfReportKinds.reviews
         ? await renderReviewsReport(job.params, job.label)
         : await renderApplicationReport(job.application_id ?? 0);
 
-    const relativePath = await storeUpload(report.buffer, `pdf/${job.kind}-${job.id}`, FileTypes.PDF);
+    // Архив заявок — ZIP; отчёты по заявке/сводка — PDF.
+    const fileType = isArchive ? FileTypes.ZIP : FileTypes.PDF;
+    const relativePath = await storeUpload(report.buffer, `pdf/${job.kind}-${job.id}`, fileType);
     const file = await prisma.files.create({
-      data: { name: report.name, file_type: FileTypes.PDF, path: relativePath },
+      data: { name: report.name, file_type: fileType, path: relativePath },
     });
     await prisma.pdf_export_jobs.update({
       where: { id: jobId },

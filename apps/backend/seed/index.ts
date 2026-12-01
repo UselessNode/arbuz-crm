@@ -37,12 +37,16 @@ async function seedDemo(statuses: StatusMap, adminId: number, reviewStatusByName
   const { tender, directions } = await ensureTender(SEED_TENDER);
 
   for (const seedApp of SEED_APPLICATIONS) {
+    const statusId = statuses[seedApp.statusKey];
+    if (!statusId) {
+      throw new Error(`[seed] Статус «${seedApp.statusKey}» не найден в справочнике — проверьте базовые статусы заявок`);
+    }
     const application = await ensureApplication({
       ownerId: userIds[seedApp.ownerKey],
       title: seedApp.title,
       tenderId: tender.id,
       directionId: seedApp.directionIndex === null ? null : directions[seedApp.directionIndex]?.id ?? null,
-      statusId: statuses[seedApp.statusKey],
+      statusId,
       // Отправленные заявки имеют дату подачи, черновики — нет.
       submittedAt: seedApp.statusKey === 'draft' ? null : new Date(),
       idea: seedApp.idea,

@@ -440,6 +440,8 @@ export function UsersPage() {
         key: 'region',
         header: 'Регион',
         width: '200px',
+        // Серверная сортировка по региону не реализована — не показываем «мёртвую» кнопку.
+        sortable: false,
         sortValue: (user) => user.regionName ?? '',
         render: (user) => user.regionName ?? '—',
       },
@@ -535,7 +537,7 @@ export function UsersPage() {
         selection={bulk.selection}
         bulkActions={
           <Button size="sm" variant="danger" icon="delete" disabled={bulk.selectedCount === 0} onClick={bulk.openConfirm}>
-            Удалить выбранные
+            Удалить выбранные [{bulk.selectedCount > 0 && (bulk.selectedCount)}]
           </Button>
         }
         selectedCount={bulk.selectedCount}

@@ -19,10 +19,16 @@
   white-space: nowrap;
 }
 
+/* Длинные значения (ФИО, задачи, результаты) переносим на несколько строк: обрезка многоточием
+   скрывала текст, а подсказка `title` недоступна на тач-экранах. `break-word` — чтобы слова не
+   рвались посреди; при нехватке ширины таблица уходит в горизонтальный скролл (`.wrapper`). */
 .table td {
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--color-border);
   vertical-align: middle;
+  max-width: 320px;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .clickable {

@@ -14,12 +14,13 @@
     },
     "apps/backend": {
       "name": "@arbuz/backend",
-      "version": "2.3.1",
+      "version": "2.4.2",
       "dependencies": {
         "@arbuz/shared": "workspace:*",
         "@prisma/adapter-pg": "7.10.0",
         "busboy": "^1.6.0",
         "express": "^4.18.2",
+        "fflate": "^0.8.3",
         "jose": "^5.9.6",
         "marked": "^14.1.3",
         "pdfmake": "^0.2.10",
@@ -37,7 +38,7 @@
     },
     "apps/frontend": {
       "name": "@arbuz/frontend",
-      "version": "2.3.1",
+      "version": "2.4.2",
       "dependencies": {
         "@arbuz/shared": "workspace:*",
         "@mdxeditor/editor": "^4.2.4",
@@ -55,7 +56,7 @@
     },
     "packages/shared": {
       "name": "@arbuz/shared",
-      "version": "2.3.1",
+      "version": "2.4.2",
       "dependencies": {
         "@prisma/client": "7",
         "@prisma/client-runtime-utils": "7.10.0",
@@ -845,6 +846,8 @@
     "fast-uri": ["fast-uri@3.1.7", "", {}, "sha512-dOvZVzjdZdz7phd9v6jCbwxrBW3fK6n8Rc0CtdmM4bumzMnxywBYhuph6J819RRw/ku+rLbelwfMunktuzVVHg=="],
 
     "fault": ["fault@2.0.1", "", { "dependencies": { "format": "^0.2.0" } }, "sha512-WtySTkS4OKev5JtpHXnib4Gxiurzh5NCGvWrFaZ34m6JehfTUhKZvn9njTfw48t6JumVQOmrKqpmGcdwxnhqBQ=="],
+
+    "fflate": ["fflate@0.8.3", "", {}, "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="],
 
     "finalhandler": ["finalhandler@1.3.2", "", { "dependencies": { "debug": "2.6.9", "encodeurl": "~2.0.0", "escape-html": "~1.0.3", "on-finished": "~2.4.1", "parseurl": "~1.3.3", "statuses": "~2.0.2", "unpipe": "~1.0.0" } }, "sha512-aA4RyPcd3badbdABGDuTXCMTtOneUCAYH/gxoYRTZlIJdF0YPWuGqiAsIrhNnnqdXGswYk6dGujem4w80UJFhg=="],
 

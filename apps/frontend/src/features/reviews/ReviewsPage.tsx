@@ -118,15 +118,16 @@ export function ReviewsPage() {
         label: 'По эксперту',
         placeholder: 'ФИО или email…',
         loadOptions: async (search) => {
+          // Администратор тоже пишет экспертизы — ищем по обеим ролям и помечаем админа.
           const response = await usersApi.list({
-            roles: [Roles.expert],
+            roles: [Roles.expert, Roles.admin],
             search: search || undefined,
             limit: 20,
             offset: 0,
           });
           return response.users.map((user) => ({
             value: String(user.id),
-            label: `${formatUserName(user)} (${user.email})`,
+            label: `${formatUserName(user)} (${user.email})${user.role === Roles.admin ? ' · администратор' : ''}`,
           }));
         },
       },
@@ -345,7 +346,7 @@ export function ReviewsPage() {
           onClick={() => void run()}
           title={selection ? undefined : 'Отметьте строки, чтобы собрать отчёт'}
         >
-          {busy ? 'Готовим отчёт…' : `Создать отчёт${selectedCount ? ` (${selectedReviewsCount})` : ''}`}
+          {busy ? 'Готовим отчёт…' : `Создать отчёт${selectedCount ? ` [${selectedReviewsCount}]` : ''}`}
         </Button>
       }
     >
@@ -396,7 +397,7 @@ export function ReviewsPage() {
               disabled={selectedReviewsCount === 0}
               onClick={bulk.openConfirm}
             >
-              Удалить выбранные
+              Удалить выбранные [{bulk.selectedCount > 0 && (bulk.selectedCount)}]
             </Button>
           }
           selectedCount={selectedCount}
@@ -420,8 +421,20 @@ function reviewColumns(
   busyId: number | null,
 ): TableColumn<ReviewListItem>[] {
   return [
-    { key: 'application', header: 'Заявка', render: (row) => row.applicationTitle ?? `Заявка #${row.applicationId}` },
-    { key: 'expert', header: 'Эксперт', render: (row) => (row.expert ? formatUserName(row.expert) : '—') },
+    {
+      key: 'application',
+      header: 'Заявка',
+      // В ячейке длинный текст обрезается (см. `.table td`) — полный — в подсказке.
+      render: (row) => {
+        const title = row.applicationTitle ?? `Заявка #${row.applicationId}`;
+        return <span title={title}>{title}</span>;
+      },
+    },
+    {
+      key: 'expert',
+      header: 'Эксперт',
+      render: (row) => (row.expert ? <span title={formatUserName(row.expert)}>{formatUserName(row.expert)}</span> : '—'),
+    },
     {
       key: 'status',
       header: 'Вердикт',

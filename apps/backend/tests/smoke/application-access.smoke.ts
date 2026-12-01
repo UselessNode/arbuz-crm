@@ -1,7 +1,8 @@
 // Смоук: права на редактирование заявки по ролям.
 //
-// После отправки на проверку заявку редактирует только администратор; владелец-заявитель — нет.
-// Эксперт не редактирует заявку никогда. Проверяем через `getApplicationForAccess` (режим 'edit').
+// Владелец правит заявку, пока она не отправлена на проверку, и всегда — в статусе с флагом
+// «Редактируемый» (финальный этап: например, «Рекомендовано в финал»). Администратор правит
+// всегда, эксперт — никогда. Проверяем через `getApplicationForAccess` (режим 'edit').
 import { RoleType } from '@arbuz/shared';
 import { prisma } from '../../lib/prisma';
 import { getApplicationForAccess } from '../../modules/applications/applications.service';
@@ -21,7 +22,7 @@ async function main(): Promise<void> {
   });
   const submitted = await prisma.applications.findFirst({
     where: { deleted_at: null, submitted_at: { not: null }, users: { role: RoleType.applicant } },
-    select: { id: true, users: { select: { id: true, email: true, role: true } } },
+    select: { id: true, status_id: true, users: { select: { id: true, email: true, role: true } } },
     orderBy: { id: 'asc' },
   });
 
@@ -35,18 +36,38 @@ async function main(): Promise<void> {
 
   if (submitted?.users) {
     const owner: CurrentUser = submitted.users;
-    await smoke.fails(
-      'владелец не может редактировать отправленную заявку',
-      () => getApplicationForAccess(owner, submitted.id, 'edit'),
-      'APPLICATION_NOT_EDITABLE',
-    );
-    await smoke.fails(
-      'эксперт не может редактировать заявку',
-      () => getApplicationForAccess(asExpert(admin.id, admin.email), submitted.id, 'edit'),
-      'APPLICATION_NOT_EDITABLE',
-    );
-    await getApplicationForAccess(admin, submitted.id, 'edit');
-    smoke.ok('администратор может редактировать отправленную заявку', true);
+    const status = await prisma.application_statuses.findUnique({
+      where: { id: submitted.status_id },
+      select: { is_editable: true },
+    });
+    const previousEditable = status?.is_editable ?? null;
+
+    // Системный статус `submitted` нередактируемый: после отправки заявку правит только администратор.
+    try {
+      await prisma.application_statuses.update({ where: { id: submitted.status_id }, data: { is_editable: false } });
+      await smoke.fails(
+        'владелец не может редактировать отправленную заявку в нередактируемом статусе',
+        () => getApplicationForAccess(owner, submitted.id, 'edit'),
+        'APPLICATION_NOT_EDITABLE',
+      );
+      await smoke.fails(
+        'эксперт не может редактировать заявку',
+        () => getApplicationForAccess(asExpert(admin.id, admin.email), submitted.id, 'edit'),
+        'APPLICATION_NOT_EDITABLE',
+      );
+      await getApplicationForAccess(admin, submitted.id, 'edit');
+      smoke.ok('администратор может редактировать отправленную заявку', true);
+
+      // Финальный этап: статус помечен «Редактируемый» — владелец снова правит свою заявку.
+      await prisma.application_statuses.update({ where: { id: submitted.status_id }, data: { is_editable: true } });
+      await getApplicationForAccess(owner, submitted.id, 'edit');
+      smoke.ok('владелец может редактировать заявку в статусе «Редактируемый»', true);
+    } finally {
+      await prisma.application_statuses.update({
+        where: { id: submitted.status_id },
+        data: { is_editable: previousEditable },
+      });
+    }
   } else {
     smoke.ok('есть отправленная заявка заявителя', false, 'выполните `bun seed`');
   }

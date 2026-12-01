@@ -25,8 +25,8 @@ services:
       - .env
     volumes:
       - ./.env:/app/.env:ro
-      - ./uploads:/app/uploads
-      - ./logs:/app/logs
+      - ./uploads:/app/apps/backend/uploads
+      - ./logs:/app/apps/backend/logs
     ports:
       - "127.0.0.1:8084:3000"
     depends_on:
