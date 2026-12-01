@@ -79,11 +79,12 @@ export async function getApplicationForAccess(
   }
 
   if (mode === 'edit') {
-    // Владелец правит свою заявку, пока она не отправлена на проверку (в т.ч. созданную
-    // администратором для него); после отправки редактировать может только администратор.
-    const ownerCanEdit = isOwner && !application.submitted_at;
+    // Администратор правит всегда. Владелец — пока заявка не отправлена на проверку и всегда,
+    // когда в текущем статусе включён флаг «Редактируемый» (например, «Рекомендовано в финал»).
+    const statusEditable = status?.is_editable === true;
+    const ownerCanEdit = isOwner && (!application.submitted_at || statusEditable);
     if (!isAdmin && !ownerCanEdit) {
-      throw httpError(403, 'Отправленную заявку редактирует только администратор', 'APPLICATION_NOT_EDITABLE');
+      throw httpError(403, 'Заявку нельзя редактировать в текущем статусе', 'APPLICATION_NOT_EDITABLE');
     }
     return application;
   }

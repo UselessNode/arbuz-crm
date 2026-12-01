@@ -382,8 +382,10 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
     return <StateMessage state="error" message={error ?? 'Заявка не найдена'} onRetry={() => void load()} />;
   }
 
-  // После отправки заявку редактирует только администратор; эксперт — только чтение.
-  const canEdit = isAdmin || (!isExpertArea && !application.submittedAt);
+  // Администратор правит всегда; заявитель — пока заявка не отправлена, а также в статусах,
+  // где администратор включил «Редактируемый» (например, финальный этап после экспертизы).
+  const statusEditable = application.status?.isEditable === true;
+  const canEdit = isAdmin || (!isExpertArea && (!application.submittedAt || statusEditable));
   const canDelete = !isExpertArea && (isAdmin || !application.submittedAt);
   const canSubmit = !isExpertArea && !application.submittedAt;
 
@@ -559,7 +561,7 @@ export function ApplicationDetailPage({ area = 'admin' }: Props) {
         {actionError ? <div className={styles.error}>{actionError}</div> : null}
         {!canEdit && !isExpertArea ? (
           <div className={styles.notice}>
-            Заявка отправлена на проверку — редактирование недоступно. За изменениями обратитесь к
+            Редактирование заявки в текущем статусе недоступно. За изменениями обратитесь к
             администратору.
           </div>
         ) : null}
