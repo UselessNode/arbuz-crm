@@ -37,6 +37,8 @@ export interface ApplicationStatus {
   isEditable: boolean | null;
   isDeletable: boolean | null;
   description: string | null;
+  /** Системный статус: на него опирается бизнес-логика, удалять нельзя. */
+  isSystem: boolean;
 }
 
 /** Вердикт в составе рецензии (без служебных полей справочника). */

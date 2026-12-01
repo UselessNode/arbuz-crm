@@ -1,7 +1,7 @@
 // Смоук: назначение экспертов (лимит из настроек конкурса) и приватность экспертиз.
 import { RoleType } from '@arbuz/shared';
 import { prisma } from '../../lib/prisma';
-import { APPLICATION_STATUS_NAMES } from '../../lib/app-status';
+import { APPLICATION_STATUS_CODES } from '../../lib/app-status';
 import { assignExpert, expertsLimitForTender, listReviews, updateReview } from '../../modules/reviews/reviews.service';
 import { createSmoke } from '../helpers/smoke';
 import { asExpert, requireAdmin } from '../helpers/actors';
@@ -11,10 +11,10 @@ const smoke = createSmoke('reviews (лимит экспертов и прива�
 /** Временная заявка для проверки лимита назначений. */
 async function createTempApplication(adminId: number, tenderId: number): Promise<number> {
   const status = await prisma.application_statuses.findFirst({
-    where: { name: APPLICATION_STATUS_NAMES.draft, deleted_at: null },
+    where: { code: APPLICATION_STATUS_CODES.draft, deleted_at: null },
     select: { id: true },
   });
-  if (!status) throw new Error('[smoke] Нет статуса «Черновик» — выполните `bun seed`');
+  if (!status) throw new Error('[smoke] Нет системного статуса «draft» — выполните `bun seed`');
 
   const application = await prisma.applications.create({
     data: {

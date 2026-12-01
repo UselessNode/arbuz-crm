@@ -4,13 +4,16 @@
 // (users/tenders/applications/reviews/posts). Чтобы добавить тестовую сущность,
 // достаточно дописать объект в массив ниже; порядок массивов задаёт порядок создания.
 import { RoleType } from '@arbuz/shared';
-import { APPLICATION_STATUS_NAMES } from '../lib/app-status';
 
 // --- Справочники ---
 
 export type ApplicationStatusKey = 'draft' | 'submitted' | 'accepted' | 'rejected';
 
-/** Базовые статусы заявок (создаются, если справочник пуст). */
+/**
+ * Базовые статусы заявок (создаются, если справочник пуст).
+ * `key` одновременно становится `code` — стабильным идентификатором статуса; название
+ * администратор может изменить в любой момент, поэтому на него ничего не опирается.
+ */
 export const APPLICATION_STATUS_SEED: ReadonlyArray<{
   key: ApplicationStatusKey;
   name: string;
@@ -18,8 +21,8 @@ export const APPLICATION_STATUS_SEED: ReadonlyArray<{
   is_deletable: boolean;
   description: string;
 }> = [
-  { key: 'draft', name: APPLICATION_STATUS_NAMES.draft, is_editable: true, is_deletable: true, description: 'Заявка создаётся, ещё не отправлена' },
-  { key: 'submitted', name: APPLICATION_STATUS_NAMES.submitted, is_editable: false, is_deletable: false, description: 'Заявка отправлена экспертам' },
+  { key: 'draft', name: 'Черновик', is_editable: true, is_deletable: true, description: 'Заявка создаётся, ещё не отправлена' },
+  { key: 'submitted', name: 'На проверке', is_editable: false, is_deletable: false, description: 'Заявка отправлена экспертам' },
   { key: 'accepted', name: 'Принята', is_editable: false, is_deletable: false, description: 'Заявка одобрена' },
   { key: 'rejected', name: 'Отклонена', is_editable: false, is_deletable: false, description: 'Заявка отклонена' },
 ];

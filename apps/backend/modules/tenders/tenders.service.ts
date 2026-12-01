@@ -1,7 +1,7 @@
 // Бизнес-логика конкурсов
 import { prisma } from '../../lib/prisma';
 import { httpError } from '../../lib/http';
-import { APPLICATION_STATUS_NAMES } from '../../lib/app-status';
+import { APPLICATION_STATUS_CODES, requireStatusIdByCode } from '../../lib/app-status';
 
 export function parseId(raw: string | undefined): number {
   const value = Number(raw);
@@ -132,25 +132,14 @@ export async function countTenderImpact(tenderId: number): Promise<{ application
   return { applications: ids.length, reviews };
 }
 
-async function requireDraftStatusId(): Promise<number> {
-  const draft = await prisma.application_statuses.findFirst({
-    where: { name: APPLICATION_STATUS_NAMES.draft, deleted_at: null },
-    select: { id: true },
-  });
-  if (!draft) {
-    throw httpError(500, `Статус «${APPLICATION_STATUS_NAMES.draft}» не найден — проверьте справочник статусов`, 'STATUS_NOT_FOUND');
-  }
-  return draft.id;
-}
-
 /**
- * «Опасная зона»: сбрасывает заявки конкурса в «черновик» и снимает экспертизы.
+ * «Опасная зона»: сбрасывает заявки конкурса в системный статус `draft` и снимает экспертизы.
  * Вызывается только явно (из настроек конкурса или кнопкой «сброс») — после
  * изменения числа экспертов конкурса.
  */
 export async function resetTenderApplications(tenderId: number): Promise<{ applications: number; reviews: number }> {
   await getTenderOrThrow(tenderId);
-  const draftStatusId = await requireDraftStatusId();
+  const draftStatusId = await requireStatusIdByCode(APPLICATION_STATUS_CODES.draft);
 
   const applications = await prisma.applications.findMany({
     where: { tender_id: tenderId, deleted_at: null },

@@ -42,7 +42,7 @@ async function main(): Promise<void> {
     });
     const previousEditable = status?.is_editable ?? null;
 
-    // Статус «На проверке» нередактируемый: после отправки заявку правит только администратор.
+    // Системный статус `submitted` нередактируемый: после отправки заявку правит только администратор.
     try {
       await prisma.application_statuses.update({ where: { id: submitted.status_id }, data: { is_editable: false } });
       await smoke.fails(

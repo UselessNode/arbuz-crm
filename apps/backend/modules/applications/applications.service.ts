@@ -2,7 +2,7 @@
 import { NotificationType, Prisma, RoleType } from '@arbuz/shared';
 import { prisma } from '../../lib/prisma';
 import { httpError } from '../../lib/http';
-import { APPLICATION_STATUS_NAMES } from '../../lib/app-status';
+import { APPLICATION_STATUS_CODES, requireStatusIdByCode } from '../../lib/app-status';
 import type { DateRangeFilter, SortSpec } from '../../lib/query';
 import { createNotification } from '../notifications/notifications.service';
 import type { CurrentUser } from '../files/files.service';
@@ -331,18 +331,6 @@ export async function validateApplication(applicationId: number): Promise<Applic
   return { valid: issues.length === 0, issues };
 }
 
-/** Возвращает id системного статуса по имени; ошибка, если статус не заведён. */
-async function requireStatusIdByName(name: string): Promise<number> {
-  const status = await prisma.application_statuses.findFirst({
-    where: { name, deleted_at: null },
-    select: { id: true },
-  });
-  if (!status) {
-    throw httpError(500, `Статус "${name}" не найден — проверьте справочник статусов (seed)`, 'STATUS_NOT_FOUND');
-  }
-  return status.id;
-}
-
 /** Проверяет существование конкурса/направления и их согласованность. */
 async function assertLinkTargets(tenderId: number | null, directionId: number | null): Promise<void> {
   if (tenderId !== null) {
@@ -505,7 +493,7 @@ export async function createApplication(user: CurrentUser, input: ApplicationInp
   const tenderId = optionalId(input.tender_id);
   const directionId = optionalId(input.direction_id);
   await assertLinkTargets(tenderId, directionId);
-  const statusId = await requireStatusIdByName(APPLICATION_STATUS_NAMES.draft);
+  const statusId = await requireStatusIdByCode(APPLICATION_STATUS_CODES.draft);
 
   const application = await prisma.applications.create({
     data: {
@@ -631,7 +619,7 @@ export async function submitApplication(user: CurrentUser, applicationId: number
     );
   }
 
-  const reviewStatusId = await requireStatusIdByName(APPLICATION_STATUS_NAMES.submitted);
+  const reviewStatusId = await requireStatusIdByCode(APPLICATION_STATUS_CODES.submitted);
 
   await prisma.applications.update({
     where: { id: applicationId },
