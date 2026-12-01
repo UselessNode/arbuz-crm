@@ -2,7 +2,8 @@ name: CI & Publish Images
 
 on:
   push:
-    branches: [main]
+    # dev — стейдж: тесты без публикации образов и без деплоя (публикация и релиз гейтятся на main).
+    branches: [main, dev]
   pull_request:
     branches: [main]
 
